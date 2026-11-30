@@ -46,7 +46,7 @@ And it isn't one set of rules. Every visa runs on its own clock, and the rules c
 Think of Waypoint as a small office that works while the student sleeps.
 
 1. **Overnight, a Manager Bot wakes up the team.** One worker reads the case-status website. Another searches X and official pages for rule changes and reads the student's email for dates.
-2. **Waypoint's own code counts the days.** The AI never does date math. Each deadline is marked **Act now** (14 days or fewer), **Watch** (45 or fewer) or **Clear**.
+2. **Waypoint's own code counts the days.** The AI never does date math. Each deadline is marked **Act now** (14 days or fewer), **Watch** (45 or fewer) or **Clear**. A date from a USCIS notice or an email is Act now at 21 days or fewer, and never drops below Watch.
 3. **The student wakes up to one page,** the Brief: what needs them now, every deadline grouped by urgency, and any emails already drafted for them.
 4. **The student approves anything sent to another person** with one click. Texts and calendar events go only to the student, so they need no approval.
 
@@ -102,7 +102,7 @@ Each visa type is a **rule pack**: rows of deadlines, limits and official source
 > [!NOTE]
 > These live in Waypoint's server, so no Bot can talk its way around them.
 >
-> - **No Bot does date math.** The tools refuse a day count. Days left, risk and school scores only come out of Waypoint's code.
+> - **No Bot does date math.** The tools take dates, never a day count. Days left, risk and school scores only come out of Waypoint's code.
 > - **Nothing reaches another person without approval.** A Bot can only save a draft, and the server refuses to mark an email delivered unless the student approved it.
 > - **A post on X is never enough.** A rule change needs an official source, and Scout must list the X searches it ran or its run is rejected.
 > - **No ID numbers in a text.** Texts with a receipt number, or over 300 characters, are refused. At most 6 texts a day.
