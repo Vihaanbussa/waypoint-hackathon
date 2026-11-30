@@ -56,8 +56,10 @@ export async function start({ port, host } = {}) {
   const { servePortalSignIn, serveStatic } = createPages({ cfg, store: state.store });
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://localhost');
     try {
+      // Inside the try: a path like "//a%2F.." makes URL throw, and that must not stop the server.
+      const url = URL.parse(req.url, 'http://localhost');
+      if (!url) return send(res, 400, 'Bad address.');
       if (url.pathname === '/healthz') {
         const kept = state.persist.remote
           ? state.persistError() ? 'database error, data may not be kept' : 'database on, data is kept'

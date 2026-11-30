@@ -219,6 +219,19 @@ test('does not serve files outside public', async () => {
   assert.ok(!JSON.stringify(store).includes('password'));
 });
 
+test('an address the URL parser rejects gets a 400, and the server keeps running', async () => {
+  const status = await new Promise((resolve, reject) => {
+    http
+      .get({ host: '127.0.0.1', port: server.address().port, path: '//evil.com%2F..%2Fcss' }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      })
+      .on('error', reject);
+  });
+  assert.equal(status, 400);
+  assert.equal((await fetch(`${base}/healthz`)).status, 200);
+});
+
 test('the store starts from the sample data', async () => {
   const store = await getJson('/api/store');
   assert.equal(store.profiles.length, 2);
