@@ -108,6 +108,11 @@ test('an account: sign up, sign in, and the rules about passwords', async () => 
 
   const out = await as(cookie).postJson('/api/auth/logout', {});
   assert.match(out.headers.get('set-cookie'), /Max-Age=0/);
+  // Signing out ends the old cookie on the server too, even if a copy of it is kept.
+  assert.equal((await as(cookie).get('/api/me')).status, 401);
+  assert.equal((await as(cookieFrom(good)).get('/api/me')).status, 401);
+  const again = await anon.postJson('/api/auth/login', { email: 'ada@example.com', password: 'pw-ada@example.com-long-enough' });
+  assert.equal((await as(cookieFrom(again)).get('/api/me')).status, 200);
 });
 
 test('your own data: a profile from your dates, seen only by you', async () => {
@@ -627,6 +632,26 @@ test('texts: off until Twilio is set, then sent to your own phone, recorded, and
     // The demo cannot send, and nobody can send for someone else's person.
     assert.equal((await postJson('/api/profiles/priya/test-text', {})).status, 403);
     assert.equal((await gia.postJson('/api/profiles/priya/test-text', {})).status, 404);
+    assert.equal((await gia.postJson('/api/profiles/priya/verify-phone', {})).status, 404);
+
+    // A typed number gets nothing but a code until the code comes back.
+    const unconfirmed = await gia.postJson(`/api/profiles/${person}/test-text`, {});
+    assert.equal(unconfirmed.status, 400);
+    assert.match((await unconfirmed.json()).error, /not confirmed/);
+    assert.match((await callTool(key, 'send_text', { text: 'Waypoint: hello' })).value, /not confirmed/);
+    assert.equal(got.length, 0);
+    const asked = await gia.postJson(`/api/profiles/${person}/verify-phone`, {});
+    assert.equal(asked.status, 200);
+    assert.equal((await asked.json()).verified, false);
+    assert.equal(got.length, 1);
+    assert.equal(got[0].form.get('To'), '+14155550142');
+    const code = /(\d{6})/.exec(got[0].form.get('Body'))[1];
+    const wrong = code === '000000' ? '111111' : '000000';
+    assert.equal((await gia.postJson(`/api/profiles/${person}/verify-phone`, { code: wrong })).status, 400);
+    assert.equal((await gia.postJson(`/api/profiles/${person}/verify-phone`, { code })).status, 200);
+    assert.equal((await gia.getJson('/api/store')).profiles[0].phone_verified, '+14155550142');
+    assert.ok(!JSON.stringify(await gia.getJson('/api/store')).includes(code), 'the code is never stored');
+    got.length = 0;
 
     const sent = await gia.postJson(`/api/profiles/${person}/test-text`, {});
     assert.equal(sent.status, 200);
@@ -664,7 +689,7 @@ test('texts: off until Twilio is set, then sent to your own phone, recorded, and
     assert.equal(got.length, 3, 'refused texts never reach Twilio');
 
     const store = await gia.getJson('/api/store');
-    const texts = store.notifications.filter((n) => n.via === 'twilio');
+    const texts = store.notifications.filter((n) => n.via === 'twilio' && !n.verify);
     assert.equal(texts.length, 3);
     assert.equal(texts.at(-1).kind, 'reminder');
     assert.ok(texts.every((n) => n.channel === 'sms' && n.state === 'sent' && n.person === person));
@@ -699,6 +724,9 @@ test('texts: off until Twilio is set, then sent to your own phone, recorded, and
       receipts: 'IOE0912345678',
     });
     const halPerson = (await hal.getJson('/api/store')).profiles[0].id;
+    await hal.postJson(`/api/profiles/${halPerson}/verify-phone`, {});
+    assert.equal((await hal.postJson(`/api/profiles/${halPerson}/verify-phone`, { code: /(\d{6})/.exec(got.at(-1).form.get('Body'))[1] })).status, 200);
+    got.pop();
     const halKey = (await hal.getJson('/api/connect')).bot_key;
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -735,6 +763,11 @@ test('texts: off until Twilio is set, then sent to your own phone, recorded, and
     const demoRow = (await getJson('/api/store')).notifications.at(-1);
     assert.equal(demoRow.demo, true);
     assert.equal(demoRow.kind, 'act_now');
+
+    // A new number has to be confirmed again.
+    await gia.postJson('/api/profile', { name: 'Gia Rossi', visa_type: 'h1b', h1b_start: '2025-10-01', phone: '(415) 555-0100' });
+    assert.equal((await gia.getJson('/api/store')).profiles[0].phone_verified, undefined);
+    assert.match((await callTool(key, 'send_text', { text: 'Waypoint: hello' })).value, /not confirmed/);
   } finally {
     for (const name of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM_NUMBER', 'TWILIO_API_BASE', 'SMS_DEMO_TO']) delete process.env[name];
     await new Promise((resolve) => twilio.close(resolve));

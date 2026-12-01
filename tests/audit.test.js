@@ -243,7 +243,12 @@ test('N4: texts fired at the same moment still stop at the daily limit', async (
   const sms = { ready: true, missing: [], send: async () => (await new Promise((r) => setTimeout(r, 20)), { id: 'SM1' }) };
   const appendRow = (table, row) => (store[table].push(row), row);
   const { sendText } = createTexts({ store, sms, appendRow, save: async () => {} });
-  const profile = { id: 'p', name: 'P', owner: 'o', phone: '4155550142' };
+  const profile = { id: 'p', name: 'P', owner: 'o', phone: '4155550142', phone_verified: '+14155550142' };
   const results = await Promise.allSettled(Array.from({ length: 10 }, (_, i) => sendText(profile, `Waypoint: note ${i}`)));
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 6);
+});
+
+test('the webhook call checks the address as it connects, so a name pointing inside is refused', async () => {
+  const { postToPublic } = await import('../lib/validate.js');
+  await assert.rejects(postToPublic('https://localhost/hook', {}, '{}', 2000), /Not a public address/);
 });

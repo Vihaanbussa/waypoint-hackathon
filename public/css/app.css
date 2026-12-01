@@ -226,6 +226,7 @@ main {
 
 select,
 input[type='time'],
+input.code-input,
 textarea {
   font: inherit;
   color: var(--ink);
@@ -874,6 +875,11 @@ main {
   grid-column: 2;
   font-size: 14px;
   color: var(--muted);
+}
+
+input.code-input {
+  width: 8em;
+  letter-spacing: 0.12em;
 }
 
 /* Under a channel: something to try, and what happened when you did. */

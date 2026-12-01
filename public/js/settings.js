@@ -127,6 +127,7 @@ function renderAccount(ctx) {
 function textTest(profile, me, canText) {
   if (me.demo) return null;
   if (!canText) return el('p', { class: 'channel-extra', text: 'Texting is not switched on for this site yet.' });
+  if (!profile.phone_verified) return phoneCheck(profile, me, canText);
   const status = el('span', { class: 'channel-status', role: 'status' });
   const button = el('button', { class: 'btn btn--small', type: 'button', text: 'Send a test text' });
   button.addEventListener('click', async () => {
@@ -143,6 +144,49 @@ function textTest(profile, me, canText) {
     button.disabled = false;
   });
   return el('div', { class: 'channel-extra' }, button, status);
+}
+
+// Before any text goes to an account's number, the number has to send back a code.
+function phoneCheck(profile, me, canText) {
+  const status = el('span', { class: 'channel-status', role: 'status' });
+  const send = el('button', { class: 'btn btn--small', type: 'button', text: 'Text me a code' });
+  const code = el('input', { type: 'text', id: 'phone-code', class: 'code-input', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6' });
+  const confirm = el('button', { class: 'btn btn--small', type: 'button', text: 'Confirm' });
+  // Shown once a code is on its way; they sit in the same row as the button.
+  const entry = [el('label', { for: 'phone-code', text: 'Code from the text' }), code, confirm];
+  for (const node of entry) node.hidden = true;
+  const box = el('div', { class: 'channel-extra' }, el('span', { text: 'Confirm your mobile number to get texts.' }), send, status);
+  const show = (text, error = false) => {
+    status.classList.toggle('is-error', error);
+    status.textContent = text;
+  };
+  const done = () => box.replaceWith(textTest({ ...profile, phone_verified: true }, me, canText));
+  send.addEventListener('click', async () => {
+    send.disabled = true;
+    show('Sending…');
+    try {
+      const sent = await post(`/api/profiles/${encodeURIComponent(profile.id)}/verify-phone`, {});
+      if (sent.verified) return done();
+      show(`Code sent to ${sent.to}. It works for 10 minutes.`);
+      for (const node of entry) node.hidden = false;
+      code.focus();
+    } catch (err) {
+      show(err.message, true);
+    }
+    send.disabled = false;
+  });
+  confirm.addEventListener('click', async () => {
+    confirm.disabled = true;
+    try {
+      await post(`/api/profiles/${encodeURIComponent(profile.id)}/verify-phone`, { code: code.value });
+      return done();
+    } catch (err) {
+      show(err.message, true);
+    }
+    confirm.disabled = false;
+  });
+  box.append(...entry);
+  return box;
 }
 
 function renderChannels(profile, live, me, canText) {
