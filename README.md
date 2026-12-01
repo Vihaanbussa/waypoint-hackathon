@@ -8,7 +8,7 @@
 
 [**Try the live demo →**](https://waypoint-5o4r.onrender.com)
 
-<sub>Berkeley × Stanford Grok Bot Hackathon · Track 02: Best Student Use Case · Ria Sethi, Vihaan Bussa, Abhi Mokkapati, Bhargav Nemani</sub>
+<sub>Berkeley × Stanford Grok Bot Hackathon · Winner, Track 02: Best Student Use Case · Ria Sethi, Vihaan Bussa, Abhi Mokkapati, Bhargav Nemani</sub>
 
 </div>
 

@@ -81,7 +81,7 @@ For the demo account, Scout only reads emails whose subject contains `[Waypoint 
 - `server.js` serves the pages and keeps the store in `data/store.json` (created from `public/data/seed.json`). It has no dependencies.
 - The pages poll the store every five seconds. If the server is not there, they render the sample data and keep changes in the browser.
 
-Risk: Act now at 14 days or fewer, Watch at 45 or fewer, otherwise Clear. A rule can override this (an evidence request and the H-1B grace period are at least Watch; the 10-day address clock is Act now).
+Risk: Act now at 14 days or fewer, Watch at 45 or fewer, otherwise Clear. A date from a USCIS notice or an email is Act now at 21 days or fewer and never below Watch. A rule can override this (an evidence request and the H-1B grace period are at least Watch; the 10-day address clock is Act now).
 
 ## How Bots write
 
